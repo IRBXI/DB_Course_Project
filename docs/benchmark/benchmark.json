@@ -1,0 +1,234 @@
+{
+  "rows": 100000,
+  "rounds": 7,
+  "postgres": "16.2",
+  "host": "x86_64",
+  "seed": 41,
+  "settings": {
+    "random_page_cost": "4",
+    "shared_buffers": "16384",
+    "work_mem": "4096"
+  },
+  "parameters": {
+    "moderation_queue": {
+      "conference_id": "16a31723-6bd9-f391-6485-95536f028683",
+      "start": "2024-12-13",
+      "end": "2025-02-24",
+      "as_of": "2025-02-21 00:00:00+00:00",
+      "waiting_hours": 24,
+      "limit": 50,
+      "offset": 0
+    },
+    "pending_payments": {
+      "conference_id": "16a31723-6bd9-f391-6485-95536f028683",
+      "start": "2024-12-13",
+      "end": "2025-02-24",
+      "as_of": "2025-02-21 00:00:00+00:00",
+      "waiting_hours": 24,
+      "limit": 50,
+      "offset": 0
+    },
+    "conference_program": {
+      "conference_id": "16a31723-6bd9-f391-6485-95536f028683",
+      "start": "2025-02-21",
+      "end": "2025-02-22",
+      "as_of": "2025-02-21 00:00:00+00:00",
+      "waiting_hours": 24,
+      "limit": 50,
+      "offset": 0
+    }
+  },
+  "before": {
+    "moderation_queue": {
+      "execution_ms": 1.696,
+      "shared_hit": 3579,
+      "shared_read": 0,
+      "planning_ms": 0.084,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (speaker_applications_conference_id_speaker_id_key)",
+        "Limit",
+        "Index Scan (moderation_application_idx)"
+      ],
+      "samples_ms": [
+        1.851,
+        1.788,
+        1.696,
+        2.146,
+        1.692,
+        1.64,
+        1.632
+      ]
+    },
+    "pending_payments": {
+      "execution_ms": 1521.959,
+      "shared_hit": 830448,
+      "shared_read": 0,
+      "planning_ms": 0.299,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Hash Join",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (registrations_conference_id_person_id_key)",
+        "Hash",
+        "Seq Scan",
+        "Limit",
+        "Sort",
+        "Seq Scan"
+      ],
+      "samples_ms": [
+        1493.073,
+        1515.184,
+        1521.959,
+        1530.945,
+        1521.148,
+        1588.756,
+        1736.141
+      ]
+    },
+    "conference_program": {
+      "execution_ms": 0.837,
+      "shared_hit": 840,
+      "shared_read": 0,
+      "planning_ms": 0.175,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "Seq Scan",
+        "Materialize",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (presentations_room_overlap)",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Index Only Scan (presentation_speakers_pkey)",
+        "Index Scan (persons_pkey)"
+      ],
+      "samples_ms": [
+        1.338,
+        1.183,
+        0.837,
+        1.083,
+        0.67,
+        0.63,
+        0.619
+      ]
+    },
+    "write": {
+      "median_ms": 9.205,
+      "samples_ms": [
+        12.441,
+        9.205,
+        8.067,
+        8.071,
+        20.11,
+        9.685,
+        8.909
+      ]
+    }
+  },
+  "after": {
+    "moderation_queue": {
+      "execution_ms": 0.073,
+      "shared_hit": 168,
+      "shared_read": 0,
+      "planning_ms": 0.077,
+      "operators": [
+        "Limit",
+        "Nested Loop",
+        "Index Scan (idx_moderation_queue_period)",
+        "Limit",
+        "Index Scan (moderation_application_idx)"
+      ],
+      "samples_ms": [
+        0.217,
+        0.076,
+        0.073,
+        0.068,
+        0.061,
+        0.105,
+        0.059
+      ]
+    },
+    "pending_payments": {
+      "execution_ms": 5.438,
+      "shared_hit": 5901,
+      "shared_read": 0,
+      "planning_ms": 0.2,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (idx_registration_awaiting_period)",
+        "Limit",
+        "Index Scan (idx_payment_event_latest)"
+      ],
+      "samples_ms": [
+        5.438,
+        5.283,
+        5.845,
+        5.071,
+        5.803,
+        5.506,
+        4.908
+      ]
+    },
+    "conference_program": {
+      "execution_ms": 0.384,
+      "shared_hit": 360,
+      "shared_read": 0,
+      "planning_ms": 0.184,
+      "operators": [
+        "Limit",
+        "Nested Loop",
+        "Nested Loop",
+        "Index Scan (idx_presentation_program_order)",
+        "Materialize",
+        "Seq Scan",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Index Only Scan (presentation_speakers_pkey)",
+        "Index Scan (persons_pkey)"
+      ],
+      "samples_ms": [
+        0.556,
+        0.441,
+        0.237,
+        0.214,
+        0.384,
+        0.657,
+        0.348
+      ]
+    },
+    "write": {
+      "median_ms": 9.45,
+      "samples_ms": [
+        9.45,
+        8.855,
+        6.986,
+        6.643,
+        10.47,
+        11.242,
+        10.695
+      ]
+    }
+  },
+  "index_bytes": {
+    "idx_moderation_queue_period": 606208,
+    "idx_registration_awaiting_period": 729088,
+    "idx_payment_event_latest": 2195456,
+    "idx_presentation_program_order": 188416
+  }
+}
