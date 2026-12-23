@@ -1,0 +1,266 @@
+{
+  "rows": 100000,
+  "rounds": 7,
+  "postgres": "16.14 (Debian 16.14-1.pgdg13+1)",
+  "host": "x86_64",
+  "seed": 41,
+  "settings": {
+    "random_page_cost": "4",
+    "shared_buffers": "16384",
+    "work_mem": "4096"
+  },
+  "parameters": {
+    "moderation_queue": {
+      "conference_id": "16a31723-6bd9-f391-6485-95536f028683",
+      "start": "2024-12-13",
+      "end": "2025-02-24",
+      "as_of": "2025-02-21 00:00:00+00:00",
+      "waiting_hours": 24,
+      "limit": 50,
+      "offset": 0
+    },
+    "pending_payments": {
+      "conference_id": "16a31723-6bd9-f391-6485-95536f028683",
+      "start": "2024-12-13",
+      "end": "2025-02-24",
+      "as_of": "2025-02-21 00:00:00+00:00",
+      "waiting_hours": 24,
+      "limit": 50,
+      "offset": 0
+    },
+    "conference_program": {
+      "conference_id": "16a31723-6bd9-f391-6485-95536f028683",
+      "start": "2025-02-21",
+      "end": "2025-02-22",
+      "as_of": "2025-02-21 00:00:00+00:00",
+      "waiting_hours": 24,
+      "limit": 50,
+      "offset": 0
+    }
+  },
+  "before": {
+    "moderation_queue": {
+      "execution_ms": 165.908,
+      "shared_hit": 37043,
+      "shared_read": 0,
+      "planning_ms": 0.755,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "Seq Scan",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (registrations_option_idx)",
+        "Index Scan (speaker_applications_registration_id_key)",
+        "Limit",
+        "Index Scan (speaker_application_history_decisions_idx)"
+      ],
+      "samples_ms": [
+        162.337,
+        161.715,
+        169.115,
+        169.6,
+        165.908,
+        165.328,
+        167.207
+      ]
+    },
+    "pending_payments": {
+      "execution_ms": 1969.073,
+      "shared_hit": 550737,
+      "shared_read": 0,
+      "planning_ms": 0.314,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "Seq Scan",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (registrations_option_idx)",
+        "Index Scan (payments_registration_id_key)",
+        "Limit",
+        "Sort",
+        "Seq Scan"
+      ],
+      "samples_ms": [
+        1969.073,
+        1975.06,
+        1961.934,
+        2004.194,
+        2009.815,
+        1962.47,
+        1949.985
+      ]
+    },
+    "conference_program": {
+      "execution_ms": 8.175,
+      "shared_hit": 2609,
+      "shared_read": 0,
+      "planning_ms": 0.821,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "Seq Scan",
+        "Nested Loop",
+        "Merge Join",
+        "Nested Loop",
+        "Nested Loop",
+        "Index Scan (presentations_room_idx)",
+        "Index Scan (speaker_applications_pkey)",
+        "Index Scan (registrations_pkey)",
+        "Sort",
+        "Seq Scan",
+        "Index Scan (registration_options_pkey)",
+        "Index Only Scan (conference_requests_pkey)",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Index Only Scan (presentation_speakers_pkey)",
+        "Index Scan (persons_pkey)"
+      ],
+      "samples_ms": [
+        8.285,
+        8.175,
+        8.248,
+        8.177,
+        7.943,
+        7.808,
+        7.968
+      ]
+    },
+    "write": {
+      "median_ms": 17.165,
+      "samples_ms": [
+        17.907,
+        16.98,
+        16.708,
+        16.589,
+        17.165,
+        17.757,
+        17.44
+      ]
+    }
+  },
+  "after": {
+    "moderation_queue": {
+      "execution_ms": 163.627,
+      "shared_hit": 37050,
+      "shared_read": 0,
+      "planning_ms": 0.395,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "Seq Scan",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (registrations_option_idx)",
+        "Index Scan (speaker_applications_registration_id_key)",
+        "Limit",
+        "Index Scan (speaker_application_history_decisions_idx)"
+      ],
+      "samples_ms": [
+        166.509,
+        163.627,
+        162.875,
+        164.209,
+        164.057,
+        162.742,
+        163.51
+      ]
+    },
+    "pending_payments": {
+      "execution_ms": 38.855,
+      "shared_hit": 10487,
+      "shared_read": 0,
+      "planning_ms": 0.278,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "Seq Scan",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (idx_registration_awaiting_period)",
+        "Index Scan (payments_registration_id_key)",
+        "Limit",
+        "Index Scan (idx_payment_event_latest)"
+      ],
+      "samples_ms": [
+        40.07,
+        39.379,
+        38.965,
+        38.855,
+        38.549,
+        38.54,
+        38.41
+      ]
+    },
+    "conference_program": {
+      "execution_ms": 9.218,
+      "shared_hit": 2029,
+      "shared_read": 0,
+      "planning_ms": 0.79,
+      "operators": [
+        "Limit",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "Seq Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan (idx_presentation_program_order)",
+        "Index Scan (speaker_applications_pkey)",
+        "Index Scan (registrations_pkey)",
+        "Index Scan (registration_options_pkey)",
+        "Index Only Scan (conference_requests_pkey)",
+        "Seq Scan",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Index Only Scan (presentation_speakers_pkey)",
+        "Index Scan (persons_pkey)"
+      ],
+      "samples_ms": [
+        9.386,
+        9.281,
+        9.219,
+        9.218,
+        9.199,
+        9.162,
+        9.104
+      ]
+    },
+    "write": {
+      "median_ms": 16.138,
+      "samples_ms": [
+        16.138,
+        16.013,
+        16.769,
+        16.684,
+        16.425,
+        16.069,
+        15.947
+      ]
+    }
+  },
+  "index_bytes": {
+    "idx_moderation_queue_period": 425984,
+    "idx_registration_awaiting_period": 729088,
+    "idx_payment_event_latest": 2195456,
+    "idx_presentation_program_order": 139264
+  }
+}
