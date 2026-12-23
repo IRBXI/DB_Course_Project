@@ -67,8 +67,6 @@ class RequestInput(Input):
     ends_at: UtcDatetime
     requirements: LongText = ""
     min_capacity: Capacity = 1
-    city: ShortText | None = None
-    city_id: UUID | None = None
     venue_id: UUID | None = None
     supporting_document: ShortText | None = None
 
@@ -79,8 +77,6 @@ class RequestPatch(Input):
     ends_at: UtcDatetime | None = None
     requirements: LongText | None = None
     min_capacity: Capacity | None = None
-    city: ShortText | None = None
-    city_id: UUID | None = None
     venue_id: UUID | None = None
     supporting_document: ShortText | None = None
 

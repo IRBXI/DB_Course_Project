@@ -1,5 +1,3 @@
-SELECT set_config('search_path', format('%I, pg_catalog, pg_temp', current_schema()), true);
-
 CREATE FUNCTION create_attendee(p_email text, p_name text, p_hash text)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE

@@ -95,7 +95,6 @@ def _publish(client, organizer, chair):
                 "topic": "Conference",
                 "starts_at": "2030-05-01T00:00:00Z",
                 "ends_at": "2030-05-02T23:59:59Z",
-                "city": "moscow",
                 "min_capacity": 50,
                 "supporting_document": "proposal.pdf",
             },
@@ -103,11 +102,13 @@ def _publish(client, organizer, chair):
         201,
     )
     path = f"{API}/conference-requests/{request['id']}"
-    assert request["details"]["city_id"] == "44444444-0000-4000-8000-000000000003"
+    assert request["details"]["city_id"] is None
     assert request["details"]["starts_at"] == "2030-05-01T00:00:00Z"
     candidates = _ok(client.get(f"{path}/venues", headers=organizer))
     assert candidates[0]["id"] == VENUE_ID
     _ok(client.patch(path, json={"venue_id": VENUE_ID}, headers=organizer))
+    selected = _ok(client.get(path, headers=organizer))["details"]
+    assert selected["city_id"] == "44444444-0000-4000-8000-000000000003"
     assert _ok(client.post(f"{path}/register", headers=organizer))["status"] == "submitted"
     assert client.post(f"{path}/approve", headers=organizer).status_code == 403
     rejected = _ok(client.post(f"{path}/reject", headers=chair, json={"comment": "Review topic"}))
@@ -391,21 +392,24 @@ def test_migration_of_existing_project_data(isolated_database, tmp_path):
     organizer, request = uuid4(), uuid4()
     with psycopg.connect(isolated_database) as db:
         assert migrate(db, tmp_path) == [initial.name]
+        db.execute((MIGRATIONS / "demo_venue.sql").read_text())
+        city = db.execute("SELECT city_id FROM venues").fetchone()[0]
         db.execute(
             "INSERT INTO persons (id, email, display_name, password_hash) VALUES (%s, %s, %s, %s)",
             (organizer, "old@example.test", "Existing organizer", "unused"),
         )
         db.execute("""
             INSERT INTO conference_requests
-                (id, organizer_id, topic, starts_at, ends_at, requirements, min_capacity, status)
-            VALUES (%s, %s, 'Existing draft', now(), now() + interval '1 day', '', 20, 'draft')
-        """, (request, organizer))
+                (id, organizer_id, topic, starts_at, ends_at, requirements, min_capacity, city_id, status)
+            VALUES (%s, %s, 'Existing draft', now(), now() + interval '1 day', '', 20, %s, 'draft')
+        """, (request, organizer, city))
         db.commit()
         assert migrate(db, MIGRATIONS) == MIGRATION_FILES[1:]
         assert db.execute(
             "SELECT organizer_id, topic, archived_at FROM conference_requests WHERE id = %s",
             (request,),
         ).fetchone() == (organizer, "Existing draft", None)
+        assert db.execute("SELECT venue_id FROM conference_requests").fetchone() == (None,)
 
 
 def test_confirmed_erd_cardinalities_are_database_constraints(database):
@@ -414,7 +418,8 @@ def test_confirmed_erd_cardinalities_are_database_constraints(database):
             """SELECT table_name, column_name, is_nullable FROM information_schema.columns
                WHERE table_schema = current_schema() AND (
                     (table_name, column_name) IN (
-                        ('conferences', 'venue_id'), ('payments', 'registration_id'),
+                        ('conference_requests', 'city_id'), ('conferences', 'venue_id'),
+                        ('payments', 'registration_id'),
                         ('speaker_applications', 'registration_id')
                     )
                )"""

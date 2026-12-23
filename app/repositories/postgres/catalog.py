@@ -20,13 +20,12 @@ class PostgresCatalogRepository:
         return await cursor.fetchall()
 
     async def venues(
-        self, city_id: UUID | None, query: str | None, limit: int, offset: int
+        self, query: str | None, limit: int, offset: int
     ) -> list[CatalogVenue]:
         cursor = await self.connection.execute(
-            """SELECT * FROM venues WHERE (%s::uuid IS NULL OR city_id = %s)
-               AND (%s::text IS NULL OR strpos(lower(name), lower(%s)) > 0)
+            """SELECT * FROM venues WHERE (%s::text IS NULL OR strpos(lower(name), lower(%s)) > 0)
                ORDER BY name, id LIMIT %s OFFSET %s""",
-            (city_id, city_id, query, query, limit, offset),
+            (query, query, limit, offset),
         )
         return [CatalogVenue(**row) for row in await cursor.fetchall()]
 

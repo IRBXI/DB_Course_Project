@@ -43,8 +43,7 @@ class ConferenceManagementService:
 
     async def create_request(self, actor: Actor, details: RequestDetails) -> ConferenceRequest:
         Access.require_role(actor, Role.ORGANIZER)
-        details = await self._resolve_city(details)
-        await self._validate_venue(details)
+        details = await self._validate_venue(details)
         return await self.repository.add_request(actor.id, details)
 
     async def get_request(
@@ -88,23 +87,14 @@ class ConferenceManagementService:
         Access.require_owner(actor, request.organizer_id)
         if request.status not in {RequestStatus.DRAFT, RequestStatus.REJECTED}:
             raise Conflict("Only draft or rejected requests can be edited.")
-        if "city" in changes and "city_id" not in changes:
-            changes = {**changes, "city_id": None}
-        if "city_id" in changes and "city" not in changes:
-            changes = {**changes, "city": None}
-        details = replace(request.details, **changes)
-        if "city" in changes or "city_id" in changes:
-            details = await self._resolve_city(details)
-        await self._validate_venue(details)
+        details = await self._validate_venue(replace(request.details, **changes))
         request = replace(request, details=details)
         await self.repository.save_request(request, actor.id)
         return request
 
     async def venues(self, actor: Actor, request_id: UUID, limit: int, offset: int) -> list[Venue]:
         request = await self.get_request(actor, request_id)
-        return await self.locations.find(
-            request.details.city_id, request.details.min_capacity, limit, offset
-        )
+        return await self.locations.find(request.details.min_capacity, limit, offset)
 
     async def submit_request(self, actor: Actor, request_id: UUID) -> ConferenceRequest:
         Access.require_role(actor, Role.ORGANIZER)
@@ -333,32 +323,16 @@ class ConferenceManagementService:
         if conference.status != ConferenceStatus.PUBLISHED:
             raise NotFound("Conference not found.")
 
-    async def _validate_venue(self, details: RequestDetails) -> None:
+    async def _validate_venue(self, details: RequestDetails) -> RequestDetails:
         if details.venue_id is None:
-            return
+            return replace(details, city_id=None, city=None)
         venue = await self.locations.get(details.venue_id)
         if venue is None:
             raise NotFound("Venue not found.")
-        wrong_city = details.city_id is not None and venue.city_id != details.city_id
-        if wrong_city or venue.capacity < details.min_capacity:
+        if venue.capacity < details.min_capacity:
             raise InvalidInput("The venue does not match the request criteria.")
 
-    async def _resolve_city(self, details: RequestDetails) -> RequestDetails:
-        if details.city_id is None and details.city is None:
-            return details
-        city_id = details.city_id
-        if city_id is None and details.venue_id is not None:
-            venue = await self.locations.get(details.venue_id)
-            if venue is None:
-                raise NotFound("Venue not found.")
-            city_id = venue.city_id
-        matches = await self.locations.matching_cities(city_id, details.city)
-        if not matches:
-            raise InvalidInput("The city was not found or does not match the venue.")
-        if len(matches) > 1:
-            raise InvalidInput("More than one city has this name. Specify city_id.")
-        city_id, city = matches[0]
-        return replace(details, city_id=city_id, city=city)
+        return replace(details, city_id=venue.city_id, city=venue.city)
 
     async def _save_conditions(
         self,

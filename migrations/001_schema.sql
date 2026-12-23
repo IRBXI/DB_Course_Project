@@ -52,8 +52,6 @@ CREATE TABLE sessions (
     expires_at timestamptz NOT NULL
 );
 
-CREATE INDEX sessions_expiry_idx ON sessions (expires_at);
-
 CREATE TABLE countries (
     id uuid DEFAULT gen_random_uuid () CONSTRAINT countries_pkey PRIMARY KEY,
     name text NOT NULL CONSTRAINT countries_name_key UNIQUE
@@ -72,8 +70,6 @@ CREATE TABLE cities (
     name text NOT NULL,
     CONSTRAINT cities_region_id_name_key UNIQUE (region_id, name)
 );
-
-CREATE INDEX cities_name_idx ON cities (lower(name));
 
 CREATE TABLE venues (
     id uuid DEFAULT gen_random_uuid () CONSTRAINT venues_pkey PRIMARY KEY,
@@ -124,8 +120,6 @@ CREATE TABLE conference_request_history (
     recorded_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX conference_request_history_request_idx ON conference_request_history (request_id, id);
-
 CREATE TABLE conferences (
     id uuid DEFAULT gen_random_uuid () CONSTRAINT conferences_pkey PRIMARY KEY,
     request_id uuid NOT NULL CONSTRAINT conferences_request_id_key UNIQUE CONSTRAINT conferences_request_id_fkey REFERENCES conference_requests,
@@ -135,8 +129,6 @@ CREATE TABLE conferences (
     ends_at timestamptz NOT NULL,
     CONSTRAINT conference_time_range CHECK (ends_at > starts_at)
 );
-
-CREATE INDEX conferences_status_date_idx ON conferences (status, starts_at, id);
 
 CREATE TABLE conference_history (
     id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT conference_history_pkey PRIMARY KEY,
@@ -156,8 +148,6 @@ CREATE TABLE role_assignments (
     CONSTRAINT role_assignments_pkey PRIMARY KEY (person_id, ROLE, conference_id)
 );
 
-CREATE INDEX role_assignments_conference_idx ON role_assignments (conference_id, ROLE, person_id);
-
 CREATE TABLE registration_options (
     id uuid DEFAULT gen_random_uuid () CONSTRAINT registration_options_pkey PRIMARY KEY,
     conference_id uuid NOT NULL CONSTRAINT registration_options_conference_id_fkey REFERENCES conferences,
@@ -176,8 +166,6 @@ CREATE TABLE speaker_requirements (
     criterion text NOT NULL
 );
 
-CREATE INDEX speaker_requirements_conference_idx ON speaker_requirements (conference_id);
-
 CREATE TABLE registrations (
     id uuid DEFAULT gen_random_uuid () CONSTRAINT registrations_pkey PRIMARY KEY,
     person_id uuid NOT NULL CONSTRAINT registrations_person_id_fkey REFERENCES persons,
@@ -187,17 +175,12 @@ CREATE TABLE registrations (
     registered_at timestamptz DEFAULT now()
 );
 
-CREATE INDEX registrations_person_idx ON registrations (person_id, id);
-
 CREATE TABLE registration_history (
     id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT registration_history_pkey PRIMARY KEY,
     registration_id uuid NOT NULL CONSTRAINT registration_history_registration_id_fkey REFERENCES registrations,
     status registration_status NOT NULL,
     recorded_at timestamptz NOT NULL DEFAULT now()
 );
-
-CREATE INDEX registration_history_confirmed_idx ON registration_history (registration_id, recorded_at)
-    WHERE status = 'confirmed';
 
 CREATE VIEW registration_facts AS
 SELECT registration_id, min(recorded_at) AS confirmed_at
@@ -260,10 +243,6 @@ CREATE TABLE speaker_application_requirements (
     CONSTRAINT speaker_application_requirements_pkey PRIMARY KEY (application_id, requirement_id)
 );
 
-CREATE INDEX speaker_application_history_decisions_idx
-    ON speaker_application_history (application_id, recorded_at, id)
-    WHERE status IN ('accepted', 'rejected', 'revision');
-
 CREATE VIEW moderation_decisions AS
 SELECT id, application_id, actor_id AS person_id, status AS decision, comment, recorded_at AS decided_at
 FROM speaker_application_history
@@ -274,10 +253,6 @@ CREATE TABLE presentation_speakers (
     person_id uuid CONSTRAINT presentation_speakers_person_id_fkey REFERENCES persons,
     CONSTRAINT presentation_speakers_pkey PRIMARY KEY (presentation_id, person_id)
 );
-
-CREATE INDEX registrations_option_idx ON registrations (option_id);
-CREATE INDEX presentations_room_idx ON presentations (room_id);
-CREATE INDEX application_requirements_requirement_idx ON speaker_application_requirements (requirement_id);
 
 CREATE VIEW v_registration_details AS
 SELECT r.*, o.conference_id, o.mode

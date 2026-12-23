@@ -1,9 +1,5 @@
 CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 
-SELECT
-    set_config('search_path', format('%I, pg_catalog, pg_temp', current_schema()), TRUE);
-
--- These checks lock rows across tables with different application write privileges.
 ALTER FUNCTION check_registration_conference () SECURITY DEFINER SET search_path FROM CURRENT;
 
 ALTER FUNCTION check_conference_venue () SECURITY DEFINER SET search_path FROM CURRENT;
@@ -39,8 +35,7 @@ CREATE FUNCTION audit_business_change ()
 BEGIN
     -- Keep free-form registration notes out of the audit log.
     INSERT INTO business_audit (entity, entity_id, operation, before_data, after_data)
-    VALUES (TG_TABLE_NAME, COALESCE(NEW.id, OLD.id), TG_OP,
-            to_jsonb(OLD) - 'note', to_jsonb(NEW) - 'note');
+        VALUES (TG_TABLE_NAME, COALESCE(NEW.id, OLD.id), TG_OP, to_jsonb (OLD) - 'note', to_jsonb (NEW) - 'note');
     RETURN NULL;
 END;
 $$;

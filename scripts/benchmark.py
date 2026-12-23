@@ -162,7 +162,7 @@ def benchmark(output: Path, rows: int, rounds: int) -> None:
                     db.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(index)))
                 for label in ("before", "after"):
                     if label == "after":
-                        db.execute((ROOT / "migrations" / "004_workload_indexes.sql").read_text())
+                        db.execute((ROOT / "migrations" / "005_workload_indexes.sql").read_text())
                     results[label] = {
                         report.value: capture(db, report, parameters[report], rounds, output, label)
                         for report in REPORTS

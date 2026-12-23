@@ -90,7 +90,9 @@ def test_attendee_payment(database, app_client):
     assert _ok(client.post(f"{API}/payments/{reg['id']}/confirm", headers=organizer)) == receipt
     assert _ok(client.get(path, headers=attendee))["status"] == "confirmed"
     with psycopg.connect(database) as db:
-        assert db.execute("SELECT count(*) FROM payment_events").fetchone() == (1,)
+        assert db.execute(
+            "SELECT pg_typeof(event_id)::text, source FROM payment_events"
+        ).fetchall() == [("uuid", "demo")]
 
 
 def test_composite_business_operations_rollback_every_row(database, app_client):
@@ -123,7 +125,9 @@ def test_composite_business_operations_rollback_every_row(database, app_client):
     assert _ok(client.post(confirm, headers=organizer))["status"] == "confirmed"
     assert _ok(client.post(confirm, headers=organizer))["status"] == "confirmed"
     with psycopg.connect(database) as db:
-        assert db.execute("SELECT count(*) FROM payment_events").fetchone() == (1,)
+        assert db.execute(
+            "SELECT pg_typeof(event_id)::text, source FROM payment_events"
+        ).fetchall() == [("uuid", "manual")]
         changes = db.execute("""
             SELECT entity, operation, before_data ->> 'status', after_data ->> 'status'
             FROM business_audit ORDER BY id
@@ -571,3 +575,25 @@ def test_public_registration_and_login(database):
         ).fetchone()
         assert name == "Student" and encoded.startswith("$argon2")
         assert not db.execute("SELECT has_table_privilege('person_roles', 'INSERT')").fetchone()[0]
+
+
+def test_request_city_is_derived_only_from_venue(app_client):
+    organizer = _login(app_client, "organizer")
+    data = {
+        "topic": "Venue selection",
+        "starts_at": "2030-05-01T00:00:00Z",
+        "ends_at": "2030-05-02T00:00:00Z",
+    }
+    url = f"{API}/conference-requests"
+    for field in ({"city": "Moscow"}, {"city_id": str(uuid4())}):
+        assert app_client.post(url, headers=organizer, json=data | field).status_code == 422
+    admin = _login(app_client, "catalog-admin")
+    venues = _ok(app_client.get(f"{API}/catalog/venues?query=Hall", headers=admin))
+    data["venue_id"] = venues[0]["id"]
+    request = _ok(app_client.post(url, headers=organizer, json=data), 201)
+    assert request["details"]["city"] == "Moscow"
+    path = f"{url}/{request['id']}"
+    assert app_client.patch(path, headers=organizer, json={"city": "Moscow"}).status_code == 422
+    cleared = _ok(app_client.patch(path, headers=organizer, json={"venue_id": None}))
+    assert cleared["details"]["city"] is None
+    assert cleared["details"]["city_id"] is None

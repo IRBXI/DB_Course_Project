@@ -38,12 +38,11 @@ async def cities(
 async def venues(
     actor: ActorDep,
     services: ServicesDep,
-    city_id: UUID | None = None,
     query: ShortText | None = None,
     limit: Limit = 20,
     offset: Offset = 0,
 ) -> list[CatalogVenue]:
-    return await services.catalog.venues(actor, city_id, query, limit, offset)
+    return await services.catalog.venues(actor, query, limit, offset)
 
 
 @router.post("/venues", status_code=201)

@@ -52,16 +52,15 @@ SELECT md5(namespace || ':room:' || v.n || ':' || r)::uuid, v.id, 'Зал ' || r
 FROM seed_venues v CROSS JOIN generate_series(1, 4) r;
 
 INSERT INTO conference_requests
-    (id, organizer_id, topic, starts_at, ends_at, requirements, min_capacity, city_id, venue_id, status,
+    (id, organizer_id, topic, starts_at, ends_at, requirements, min_capacity, venue_id, status,
      chair_comment, supporting_document, created_at, submitted_at)
 SELECT request_id, organizer_id, (ARRAY['Аналитика данных', 'Инженерия ПО', 'Образовательные системы',
        'Прикладная математика', 'Городские технологии'])[1 + c.n % 5] || ' #' || c.n,
        starts_on::timestamp, ends_on + time '23:59:59.999999',
-       'Доклады и дискуссии', 50, venue.city_id, v.id, 'approved', 'Свободна площадка',
+       'Доклады и дискуссии', 50, v.id, 'approved', 'Свободна площадка',
        'proposal-' || c.n || '.pdf', starts_on::timestamp - interval '100 days',
        starts_on::timestamp - interval '95 days'
-FROM seed_conferences c JOIN seed_venues v ON v.n = c.venue_number
-JOIN venues venue ON venue.id = v.id;
+FROM seed_conferences c JOIN seed_venues v ON v.n = c.venue_number;
 INSERT INTO conference_request_history(request_id, actor_id, status, chair_comment, recorded_at)
 SELECT request_id, organizer_id, 'submitted'::conference_request_status, NULL, starts_on::timestamp - interval '95 days' FROM seed_conferences
 UNION ALL
@@ -142,8 +141,8 @@ SELECT md5(s.namespace || ':payment:' || s.person_number)::uuid, s.id, o.amount_
              WHEN 'payment_failed' THEN 'failed' ELSE 'pending' END)::payment_status,
        CASE WHEN s.registration_status = 'confirmed' THEN s.registered_at + interval '1 day' END
 FROM seed_registrations s JOIN registration_options o ON o.id = s.option_id WHERE s.mode = 'paid';
-INSERT INTO payment_events(event_id, registration_id, status, received_at, confirmed_at)
-SELECT s.namespace || '-event-' || s.person_number, p.registration_id, p.status::text::payment_event_status,
+INSERT INTO payment_events(source, registration_id, status, received_at, confirmed_at)
+SELECT 'seed', p.registration_id, p.status::text::payment_event_status,
        s.registered_at + interval '1 day', p.confirmed_at
 FROM seed_registrations s JOIN payments p ON p.registration_id = s.id WHERE p.status <> 'pending';
 

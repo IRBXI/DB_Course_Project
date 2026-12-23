@@ -23,13 +23,12 @@ class CatalogService:
     async def venues(
         self,
         actor: Actor,
-        city_id: UUID | None,
         query: str | None,
         limit: int,
         offset: int,
     ) -> list[CatalogVenue]:
         self.authorize(actor)
-        return await self.repository.venues(city_id, query, limit, offset)
+        return await self.repository.venues(query, limit, offset)
 
     async def venue(self, actor: Actor, venue_id: UUID) -> CatalogVenue:
         self.authorize(actor)

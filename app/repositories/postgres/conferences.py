@@ -32,29 +32,17 @@ class PostgresLocationRepository:
         ).fetchone()
         return Venue(**row) if row else None
 
-    async def find(self, city_id: UUID | None, capacity: int, limit: int, offset: int) -> list[Venue]:
+    async def find(self, capacity: int, limit: int, offset: int) -> list[Venue]:
         rows = await (
             await self.connection.execute(
                 """SELECT v.id, v.name, c.name AS city, v.capacity, v.street, v.house, v.city_id
                FROM venues v JOIN cities c ON c.id = v.city_id
-               WHERE v.capacity >= %s AND (%s::uuid IS NULL OR v.city_id = %s)
+               WHERE v.capacity >= %s
                ORDER BY v.name, v.id LIMIT %s OFFSET %s""",
-                (capacity, city_id, city_id, limit, offset),
+                (capacity, limit, offset),
             )
         ).fetchall()
         return [Venue(**row) for row in rows]
-
-    async def matching_cities(
-        self, city_id: UUID | None, name: str | None
-    ) -> list[tuple[UUID, str]]:
-        cursor = await self.connection.execute(
-            """SELECT id, name FROM cities
-               WHERE (%s::uuid IS NULL OR id = %s)
-                 AND (%s::text IS NULL OR lower(name) = lower(%s))
-               ORDER BY id LIMIT 2""",
-            (city_id, city_id, name, name),
-        )
-        return [(row["id"], row["name"]) for row in await cursor.fetchall()]
 
     async def rooms(self, venue_id: UUID) -> list[Room]:
         cursor = await self.connection.execute(
@@ -70,9 +58,11 @@ class PostgresConferenceManagementRepository:
 
     _request_columns = """SELECT r.id, r.organizer_id, r.status, r.chair_comment, r.submitted_at,
                                  r.created_at, r.topic, r.starts_at, r.ends_at, r.requirements,
-                                 r.min_capacity, r.city_id, ci.name AS city, r.venue_id,
+                                 r.min_capacity, ci.id AS city_id, ci.name AS city, r.venue_id,
                                  r.supporting_document
-                          FROM conference_requests r LEFT JOIN cities ci ON ci.id = r.city_id"""
+                          FROM conference_requests r
+                          LEFT JOIN venues v ON v.id = r.venue_id
+                          LEFT JOIN cities ci ON ci.id = v.city_id"""
     _conference_columns = """SELECT c.id, c.request_id, r.organizer_id, r.topic,
                                     c.starts_at, c.ends_at, r.venue_id, c.status, c.name
                              FROM conferences c
@@ -134,8 +124,8 @@ class PostgresConferenceManagementRepository:
         cursor = await self.connection.execute(
             """INSERT INTO conference_requests
                (organizer_id, topic, starts_at, ends_at, requirements, min_capacity,
-                city_id, venue_id, status, supporting_document)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id, created_at""",
+                venue_id, status, supporting_document)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id, created_at""",
             (
                 organizer_id,
                 details.topic,
@@ -143,7 +133,6 @@ class PostgresConferenceManagementRepository:
                 details.ends_at,
                 details.requirements,
                 details.min_capacity,
-                details.city_id,
                 details.venue_id,
                 status,
                 details.supporting_document,
@@ -161,7 +150,7 @@ class PostgresConferenceManagementRepository:
         await self.connection.execute(
             """UPDATE conference_requests
                SET topic = %s, starts_at = %s, ends_at = %s, requirements = %s, min_capacity = %s,
-                   city_id = %s, venue_id = %s, status = %s, chair_comment = %s,
+                   venue_id = %s, status = %s, chair_comment = %s,
                    supporting_document = %s, submitted_at = %s WHERE id = %s""",
             (
                 details.topic,
@@ -169,7 +158,6 @@ class PostgresConferenceManagementRepository:
                 details.ends_at,
                 details.requirements,
                 details.min_capacity,
-                details.city_id,
                 details.venue_id,
                 request.status,
                 request.chair_comment,
